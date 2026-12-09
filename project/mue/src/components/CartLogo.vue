@@ -5,7 +5,7 @@
     </svg>
     <span class="header__count" aria-label="Количество товаров" v-if="$store.state.isCartLoading">...</span>
     <span class="header__count" aria-label="Количество товаров" v-else-if="$store.state.isCartLoadingFailed">!</span>
-    <span class="header__count" aria-label="Количество товаров" v-else>{{ $store.state.cartData.length }}</span>
+    <span class="header__count" aria-label="Количество товаров" v-else>{{ $store.getters.cartTotalQuantity }}</span>
   </router-link>
 </template>
 

@@ -11,7 +11,6 @@ export default {
       context.commit('setProducts', data);
     } catch(err) {
       context.state.isLoadingFailed = true;
-      context.state.isLoading = false;
     } finally {
       context.state.isLoading = false;
     }
@@ -35,15 +34,19 @@ export default {
     }
   },
   async loadDeliveries(context) {
-    const { data } = await axios.get(`${ API_URL }/deliveries`);
-    context.commit('setDeliveries', data);
+    try {
+      const { data } = await axios.get(`${ API_URL }/deliveries`);
+      context.commit('setDeliveries', Array.isArray(data) ? data : ((data && data.value) || []));
+    } catch(err) {
+      context.commit('setDeliveries', []);
+    }
   },
   async loadPayments(context, payload) {
     context.state.isLoading = true;
     context.state.isLoadingFailed = false;
     try {
       const { data } = await axios.get(`${ API_URL }/payments`, { params: payload });
-      context.commit('setPayments', data);
+      context.commit('setPayments', Array.isArray(data) ? data : ((data && data.value) || []));
     } catch(err) {
       context.state.isLoadingFailed = true;
     } finally {
@@ -53,23 +56,23 @@ export default {
   async addToCart(context, payload) {
     context.state.isSending = true;
     context.state.isSendingFailed = false;
-    context.state.isAdded = false;
     try {
       const { data } = await axios.post(`${ API_URL }/baskets/products`, payload, { params: { userAccessKey: context.state.userAccessKey } });
       context.commit('updateCart', data.items);
       context.commit('syncCartProducts');
     } catch(err) {
       context.state.isSendingFailed = true;
+      throw err;
+    } finally {
+      context.state.isSending = false;
     }
-    context.state.isSending = false;
-    context.state.isAdded = true;
   },
   async loadCart(context) {
     context.state.isCartLoading = true;
     context.state.isCartLoadingFailed = false;
     try {
       const { data } = await axios.get(`${ API_URL }/baskets`, { params: { userAccessKey: context.state.userAccessKey } });
-      if (!context.state.userAccessKey) {
+      if (!context.state.userAccessKey && data.user && data.user.accessKey) {
         localStorage.setItem('userAccessKey', data.user.accessKey);
         context.commit('updateAccessKey', data.user.accessKey);
       }
@@ -82,13 +85,14 @@ export default {
     }
   },
   async deleteFromCart(context, payload) {
-    context.commit('deleteCartProduct', { productId: payload.productId });
+    context.commit('deleteCartProduct', payload);
     try {
       const { data } = await axios.delete(`${ API_URL }/baskets/products`, {
         params: { userAccessKey: context.state.userAccessKey },
         data: payload
       });
       context.commit('updateCart', data.items);
+      context.commit('syncCartProducts');
     } catch(err) {
       context.commit('syncCartProducts');
     }
@@ -99,14 +103,21 @@ export default {
     try {
       context.commit('resetOrderError');
       context.commit('resetFormErrorMessage');
+      context.commit('updateOrderErrorMessage', null);
       const { data } = await axios.post(`${ API_URL }/orders`, payload, { params: { userAccessKey: context.state.userAccessKey } });
       context.commit('updateOrderInfo', data);
       context.commit('resetCart');
       router.push({ name: 'orderInfo', params: { id: data.id} });
     } catch(err) {
       context.state.isSendingFailed = true;
-      context.commit('updateOrderError', err.response.data.error.request);
-      context.commit('updateOrderErrorMessage', err.response.data.error.message);
+      const error = err.response && err.response.data && err.response.data.error;
+      context.commit('updateOrderError', error ? error.request : null);
+      context.commit(
+        'updateOrderErrorMessage',
+        error
+          ? (error.message || 'Проверьте правильность заполнения полей и попробуйте ещё раз.')
+          : 'Не удалось отправить заявку. Попробуйте ещё раз.'
+      );
     } finally {
       context.state.isSending = false;
     }

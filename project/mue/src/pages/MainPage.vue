@@ -55,15 +55,19 @@ export default {
       return this.$store.state.productsData;
     },
     products() {
-      return this.productsData ? this.productsData.items.map((product) => {
+      if (!this.productsData || !this.productsData.items) return [];
+
+      return this.productsData.items.map((product) => {
         return {
           ...product,
-          images: product.colors.flatMap((color) => color.gallery).filter((img) => img !== null)
+          images: (product.colors || []).map((color) => {
+            return color.gallery && color.gallery.length ? color.gallery[0] : null;
+          })
         }
-      }) : [];
+      });
     },
     total() {
-      return this.productsData ? this.productsData.pagination.total : 0;
+      return this.productsData && this.productsData.pagination ? this.productsData.pagination.total : 0;
     },
     isLoading() {
       return this.$store.state.isLoading;
@@ -94,18 +98,18 @@ export default {
   },
   watch: {
     filters() {
-      this.page = 1;
-      this.loadProducts();
+      if (this.page !== 1) {
+        this.page = 1;
+      } else {
+        this.loadProducts();
+      }
     },
     page() {
-      this.loadProducts();
-    },
-    '$route'() {
       this.loadProducts();
     }
   },
   created() {
-    this.filters.filterCategoryId = this.$route.query.categoryId || 0;
+    this.filters.filterCategoryId = Number(this.$route.query.categoryId) || 0;
     this.loadProducts();
   }
 }

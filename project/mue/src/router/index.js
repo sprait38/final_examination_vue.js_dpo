@@ -12,7 +12,7 @@ const routes = [
   { path: '/product/:id', name: 'product', component: ProductPage },
   { path: '/order', name: 'order', component: OrderPage },
   { path: '/order/:id', name: 'orderInfo', component: OrderInfoPage },
-  { path: '/notFound(.*)*', name: 'notfound', component: NotFoundPage },
+  { path: '/:pathMatch(.*)*', name: 'notfound', component: NotFoundPage },
 ];
 
 const router = createRouter({

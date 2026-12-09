@@ -5,9 +5,9 @@
     </div>
   </main>
   <main class="content container" v-else-if="isLoadingFailed">
-    <h1>Проиошла ошибка при загрузке товара. Пожалуйста, попробуйте зайти сюда позже.</h1>
+    <h1>Произошла ошибка при загрузке товара. Пожалуйста, попробуйте зайти сюда позже.</h1>
   </main>
-  <main class="content container" v-else>
+  <main class="content container" v-else-if="productData">
     <div class="content__top">
       <ul class="breadcrumbs">
         <li class="breadcrumbs__item">
@@ -15,8 +15,8 @@
             Каталог
           </router-link>
         </li>
-        <li class="breadcrumbs__item">
-          <router-link class="breadcrumbs__link" :to="{ name: 'main', query: { 'categoryId': product.category.id } }">
+        <li class="breadcrumbs__item" v-if="product.category">
+          <router-link class="breadcrumbs__link" :to="{ name: 'main', query: { categoryId: product.category.id } }">
             {{ product.category.title }}
           </router-link>
         </li>
@@ -31,7 +31,7 @@
     <section class="item">
       <div class="item__pics pics">
         <div class="pics__wrapper">
-          <img width="570" height="570" :src="gallery[activeColorIdx].image" :alt="product.title">
+          <img width="570" height="570" :src="activeImage" :alt="product.title">
         </div>
         <ul class="pics__list">
           <li class="pics__item" v-for="image in gallery" :key="image.id">
@@ -50,8 +50,8 @@
         <div class="item__form">
           <form class="form" action="#" method="POST">
             <div class="item__row item__row--center">
-              <base-item-counter v-model="productAmount" :itemAmount="productAmount" @change-item-amount="setItemAmount"></base-item-counter>
-              
+              <base-item-counter :itemAmount="productAmount" @change-item-amount="setItemAmount"></base-item-counter>
+
               <b class="item__price">
                 {{ product.price }} ₽
               </b>
@@ -61,9 +61,9 @@
               <fieldset class="form__block">
                 <legend class="form__legend">Цвет</legend>
                 <ul class="colors colors--black">
-                  <li class="colors__item" v-for="color in product.colors" :key="color.id">
+                  <li class="colors__item" v-for="color in colors" :key="color.id">
                     <label class="colors__label">
-                      <input class="colors__radio sr-only" type="radio" name="color" :value="color.color.id" :checked="activeColorId === color.color.id" v-model="activeColorId">
+                      <input class="colors__radio sr-only" type="radio" name="color" :value="color.color.id" v-model="activeColorId">
                       <span class="colors__value" :style="{ 'background-color': color.color.code}">
                       </span>
                     </label>
@@ -74,14 +74,14 @@
               <fieldset class="form__block">
                 <legend class="form__legend">Размер</legend>
                 <label class="form__label form__label--small form__label--select">
-                  <select class="form__select" type="text" name="category" v-model="activeSizeId">
-                    <option :value="size.id" v-for="size in product.sizes" :key="size.id">{{ size.title }}</option>
+                  <select class="form__select" type="text" name="category" v-model="activeSizeId" :disabled="!sizes.length">
+                    <option :value="size.id" v-for="size in sizes" :key="size.id">{{ size.title }}</option>
                   </select>
                 </label>
               </fieldset>
             </div>
-            
-            <button class="item__button button button--primery" type="submit" :disabled="isSending" @click.prevent="addToCart">
+
+            <button class="item__button button button--primery" type="submit" :disabled="isSending || !activeColorId || !activeSizeId" @click.prevent="addToCart">
               В корзину
             </button>
             <p v-if="isSending">Добавляем товар в корзину...</p>
@@ -104,11 +104,14 @@
             </a>
           </li>
         </ul>
-        
+
         <component :is="selectedTab"></component>
       </div>
     </section>
-  </main> 
+  </main>
+  <main class="content container" v-else>
+    <h1>Товар не найден. Вернитесь в каталог и попробуйте ещё раз.</h1>
+  </main>
 </template>
 
 <script>
@@ -117,6 +120,8 @@ import { API_URL } from '@/config.js';
 import BaseItemCounter from '@/components/BaseItemCounter.vue';
 import BaseItemContent from '@/components/BaseItemContent.vue';
 import BaseItemDelivery from '@/components/BaseItemDelivery.vue';
+
+const FALLBACK_IMAGE = 'img/product-square-1.jpg';
 
 export default {
   components: { BaseItemCounter, BaseItemContent, BaseItemDelivery },
@@ -136,12 +141,16 @@ export default {
   },
   computed: {
     product() {
+      if (!this.productData) {
+        return { gallery: [], colors: [], sizes: [] };
+      }
+
       return {
         ...this.productData,
-        gallery: this.productData.colors.map(color => {
+        gallery: (this.productData.colors || []).map(color => {
           return {
             id: color.color.id,
-            image: color.gallery ? color.gallery[0].file.url : 'https://westsiderc.org/wp-content/uploads/2019/08/Image-Not-Available.png'
+            image: color.gallery && color.gallery.length ? color.gallery[0].file.url : FALLBACK_IMAGE
           }
         })
       };
@@ -149,22 +158,34 @@ export default {
     gallery() {
       return this.product.gallery;
     },
+    colors() {
+      return this.product.colors || [];
+    },
+    sizes() {
+      return this.product.sizes || [];
+    },
+    activeImage() {
+      const image = this.gallery[this.activeColorIdx];
+      return image ? image.image : FALLBACK_IMAGE;
+    },
     activeColorId: {
       get() {
-        return this.gallery[this.activeColorIdx].id;
+        const image = this.gallery[this.activeColorIdx];
+        return image ? image.id : null;
       },
       set(id) {
         const idx = this.gallery.findIndex((item) => item.id === id);
-        this.activeColorIdx = idx;
+        if (idx !== -1) this.activeColorIdx = idx;
       }
     },
     activeSizeId: {
       get() {
-        return this.product.sizes[this.activeSizeIdx].id;
+        const size = this.sizes[this.activeSizeIdx];
+        return size ? size.id : null;
       },
       set(id) {
-        const idx = this.product.sizes.findIndex((item) => item.id === id);
-        this.activeSizeIdx = idx;
+        const idx = this.sizes.findIndex((item) => item.id === id);
+        if (idx !== -1) this.activeSizeIdx = idx;
       }
     }
   },
@@ -172,24 +193,34 @@ export default {
     async loadProduct() {
       this.isLoading = true;
       this.isLoadingFailed = false;
+      this.isAdded = false;
+      this.isSendingFailed = false;
       try {
         const { data } = await axios.get(`${API_URL}/products/${this.$route.params.id}`);
-        console.log(data);
         this.productData = data;
+        this.productAmount = 1;
+        this.activeColorIdx = 0;
+        this.activeSizeIdx = 0;
       } catch(err) {
-        this.isLoading = false;
+        this.productData = null;
         this.isLoadingFailed = true;
+      } finally {
+        this.isLoading = false;
       }
-      this.isLoading = false;
     },
     setItemAmount(val) {
       this.productAmount = val;
     },
     changeImg(id) {
       const idx = this.gallery.findIndex((item) => item.id === id);
-      this.activeColorIdx = idx;
+      if (idx !== -1) this.activeColorIdx = idx;
     },
     async addToCart() {
+      if (!this.activeColorId || !this.activeSizeId) {
+        this.isSendingFailed = true;
+        return;
+      }
+
       this.isSending = true;
       this.isAdded = false;
       this.isSendingFailed = false;
@@ -200,14 +231,20 @@ export default {
           sizeId: this.activeSizeId,
           quantity: this.productAmount
         });
+        this.isAdded = true;
       } catch(err) {
         this.isSendingFailed = true;
+      } finally {
+        this.isSending = false;
       }
-      this.isSending = false;
-      this.isAdded = true;
     },
     setSelectedComponent(val) {
       this.selectedTab = val;
+    }
+  },
+  watch: {
+    '$route.params.id'() {
+      this.loadProduct();
     }
   },
   created() {

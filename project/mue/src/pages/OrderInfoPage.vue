@@ -5,9 +5,9 @@
     </div>
   </main>
   <main class="content container" v-else-if="isLoadingFailed">
-    <h1>Произошла ошибка при загрузке корзины. Попробуйте ещё раз!</h1>
+    <h1>Произошла ошибка при загрузке заказа. Попробуйте ещё раз!</h1>
   </main>
-  <main class="content container" v-else>
+  <main class="content container" v-else-if="orderInfo">
     <div class="content__top">
       <ul class="breadcrumbs">
         <li class="breadcrumbs__item">
@@ -16,9 +16,9 @@
           </router-link>
         </li>
         <li class="breadcrumbs__item">
-          <a class="breadcrumbs__link" :to="{ name: 'cart' }">
+          <router-link class="breadcrumbs__link" :to="{ name: 'cart' }">
             Корзина
-          </a>
+          </router-link>
         </li>
         <li class="breadcrumbs__item">
           <a class="breadcrumbs__link">
@@ -36,7 +36,7 @@
       <form class="cart__form form" action="#" method="POST">
         <div class="cart__field">
           <p class="cart__message">
-            Благодарим за&nbsp;выбор нашего магазина. На&nbsp;Вашу почту придет письмо с&nbsp;деталями заказа. 
+            Благодарим за&nbsp;выбор нашего магазина. На&nbsp;Вашу почту придет письмо с&nbsp;деталями заказа.
             Наши менеджеры свяжутся с&nbsp;Вами в&nbsp;течение часа для уточнения деталей доставки.
           </p>
 
@@ -86,7 +86,7 @@
 
         <div class="cart__block">
           <ul class="cart__orders">
-            <li class="cart__order" v-for="item in orderInfo.basket.items" :key="item.id">
+            <li class="cart__order" v-for="item in orderItems" :key="item.id">
               <h3>{{ item.product.title }}</h3>
               <b>{{ item.product.price }} ₽</b>
                 <h3>
@@ -97,14 +97,17 @@
             </span>
             </li>
           </ul>
-          
+
           <div class="cart__total">
-            <p>Доставка: <b>{{ +orderInfo.deliveryType.price ? `${ orderInfo.deliveryType.price } ₽` : 'бесплатно' }}</b></p>
-            <p>Итого: <b>{{ orderInfo.basket.items.length }}</b> товара на сумму <b>{{ orderInfo.totalPrice }} ₽</b></p>
+            <p>Доставка: <b>{{ orderInfo.deliveryType && +orderInfo.deliveryType.price ? `${ orderInfo.deliveryType.price } ₽` : 'бесплатно' }}</b></p>
+            <p>Итого: <b>{{ orderItemsCount }}</b> товара на сумму <b>{{ orderInfo.totalPrice }} ₽</b></p>
           </div>
         </div>
       </form>
     </section>
+  </main>
+  <main class="content container" v-else>
+    <h1>Заказ не найден. Вернитесь в каталог и попробуйте ещё раз.</h1>
   </main>
 </template>
 
@@ -120,9 +123,25 @@ export default {
     isLoadingFailed() {
       return this.$store.state.isLoadingFailed;
     },
+    orderItems() {
+      return this.orderInfo && this.orderInfo.basket && this.orderInfo.basket.items
+        ? this.orderInfo.basket.items
+        : [];
+    },
+    orderItemsCount() {
+      return this.orderItems.reduce((acc, item) => acc + (item.quantity || 0), 0);
+    },
+  },
+  watch: {
+    '$route.params.id'() {
+      this.$store.dispatch('loadOrderInfo', Number(this.$route.params.id));
+    }
   },
   created() {
-    this.$store.dispatch('loadOrderInfo', this.$route.params.id);
+    const id = Number(this.$route.params.id);
+    if (!this.orderInfo || this.orderInfo.id !== id) {
+      this.$store.dispatch('loadOrderInfo', id);
+    }
   }
 }
 </script>

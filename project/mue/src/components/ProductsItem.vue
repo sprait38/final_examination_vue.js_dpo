@@ -1,7 +1,7 @@
 <template>
   <li class="catalog__item">
     <router-link class="catalog__pic" :to="{ name: 'product', params: { id } }">
-      <img :src="images[activeImgIdx].file.url" :alt="title">
+      <img :src="activeImage" :alt="title">
     </router-link>
 
     <h3 class="catalog__title">
@@ -27,22 +27,41 @@
 </template>
 
 <script>
+const FALLBACK_IMAGE = 'img/product-square-1.jpg';
+
 export default {
-  props: ['id', 'title', 'price', 'colors', 'images'],
+  props: {
+    id: [Number, String],
+    title: String,
+    price: Number,
+    colors: {
+      type: Array,
+      default: () => []
+    },
+    images: {
+      type: Array,
+      default: () => []
+    }
+  },
   data() {
     return {
       activeImgIdx: 0
     }
   },
   computed: {
+    activeImage() {
+      const image = this.images[this.activeImgIdx];
+      return image && image.file ? image.file.url : FALLBACK_IMAGE;
+    },
     activeImgId() {
-      return this.colors[this.activeImgIdx].id;
+      const color = this.colors[this.activeImgIdx];
+      return color ? color.id : null;
     }
   },
   methods: {
     changeImg(val) {
       const idx = this.colors.findIndex((item) => item.id === val);
-      this.activeImgIdx = idx;
+      if (idx !== -1) this.activeImgIdx = idx;
     }
   }
 }

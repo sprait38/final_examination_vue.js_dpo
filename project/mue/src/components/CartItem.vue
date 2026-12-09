@@ -21,7 +21,7 @@
       Артикул: {{ itemId }}
     </span>
 
-    <base-item-counter v-model="productAmount" :itemAmount="amount"
+    <base-item-counter :itemAmount="productAmount"
       @change-item-amount="setItemAmount"></base-item-counter>
 
     <b class="product__price">
@@ -61,8 +61,14 @@ export default {
         return this.amount;
       },
       async set(val) {
+        if (!Number.isInteger(val) || val < 1) return;
+
         this.isSendingFailed = false;
-        this.$store.commit('updateCartProductQuantity', { productId: this.itemId, quantity: val });
+        this.$store.commit('updateCartProductQuantity', {
+          basketItemId: this.basketItemId,
+          productId: this.itemId,
+          quantity: val
+        });
         try {
           const { data } = await axios.put(`${API_URL}/baskets/products`,
             { basketItemId: this.basketItemId, quantity: val },
@@ -70,6 +76,7 @@ export default {
               params: { userAccessKey: this.$store.state.userAccessKey }
             });
           this.$store.commit('updateCart', data.items);
+          this.$store.commit('syncCartProducts');
         } catch (err) {
           this.isSendingFailed = true;
           this.$store.commit('syncCartProducts');

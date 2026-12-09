@@ -31,6 +31,14 @@
         <div class="loader-wrapper" v-if="isSending">
           <base-loader></base-loader>
         </div>
+        <div class="cart__field" v-else-if="!cart.length">
+          <p class="cart__message">
+            В корзине нет товаров. Добавьте товары в корзину, чтобы оформить заказ.
+          </p>
+          <router-link class="cart__button button button--primery" :to="{ name: 'main' }">
+            Перейти в каталог
+          </router-link>
+        </div>
         <div class="cart__field" v-else>
           <div class="cart__data">
             <base-form-text-field title="ФИО" placeholder="Введите ваше имя" :error="formError.name"
@@ -45,8 +53,8 @@
             <base-form-text-field title="Email" placeholder="Введите ваш Email" :error="formError.email"
               v-model="formData.email"></base-form-text-field>
 
-            <base-form-textArea title="Комментарии к заказу" placeholder="Ваши пожелания" :error="formError.comments"
-              v-model="formData.comments"></base-form-textArea>
+            <base-form-text-area title="Комментарии к заказу" placeholder="Ваши пожелания" :error="formError.comments"
+              v-model="formData.comments"></base-form-text-area>
           </div>
 
           <div class="cart__options" v-if="isLoading">
@@ -55,11 +63,12 @@
             </div>
           </div>
           <div class="cart__options" v-else-if="isLoadingFailed">
-            <h2>Возникла ошибка при загрузке товаров. Попробуйте позже.</h2>
+            <h2>Возникла ошибка при загрузке способов доставки и оплаты. Попробуйте позже.</h2>
           </div>
           <div class="cart__options" v-else>
             <h3 class="cart__title">Доставка</h3>
-            <ul class="cart__options options">
+            <p class="form__error" v-if="!deliveries.length">Не удалось загрузить способы доставки. Попробуйте позже.</p>
+            <ul class="cart__options options" v-else>
               <base-form-radio-delivery v-for="delivery in deliveries" :key="delivery.id" group="delivery"
                 :value="delivery.id" :title="delivery.title" :price="delivery.price"
                 v-model="formData.deliveryId"></base-form-radio-delivery>
@@ -67,7 +76,8 @@
             <span class="form__error" v-if="formError.deliveryTypeId">{{ formError.deliveryTypeId }}</span>
 
             <h3 class="cart__title">Оплата</h3>
-            <ul class="cart__options options">
+            <p class="form__error" v-if="!payments.length">Не удалось загрузить способы оплаты. Попробуйте позже.</p>
+            <ul class="cart__options options" v-else>
               <base-form-radio-payment v-for="payment in payments" :key="payment.id" group="pay" :title="payment.title"
                 :value="payment.id" v-model="formData.paymentId"></base-form-radio-payment>
             </ul>
@@ -94,7 +104,8 @@
             <p>Итого: <b>{{ totalQuantity }}</b> товара на сумму <b>{{ totalPrice }} ₽</b></p>
           </div>
 
-          <button class="cart__button button button--primery" type="submit" :disabled="isLoading || isLoadingFailed">
+          <button class="cart__button button button--primery" type="submit"
+            :disabled="isLoading || isLoadingFailed || isSending || !cart.length || !deliveries.length || !payments.length || !formData.paymentId">
             Оформить заказ
           </button>
         </div>
@@ -147,7 +158,9 @@ export default {
       return this.$store.state.deliveriesData;
     },
     deliveryPrice() {
-      return this.deliveries ? +this.deliveries.find(delivery => delivery.id === this.formData.deliveryId).price : 0;
+      const deliveries = Array.isArray(this.deliveries) ? this.deliveries : [];
+      const delivery = deliveries.find(item => item.id === this.formData.deliveryId);
+      return delivery ? Number(delivery.price) || 0 : 0;
     },
     formError() {
       return this.$store.state.orderErrorInfo || {};
@@ -194,6 +207,8 @@ export default {
     }
   },
   created() {
+    this.$store.commit('resetOrderError');
+    this.$store.commit('updateOrderErrorMessage', null);
     this.$store.dispatch('loadDeliveries');
     this.loadPayments();
   }

@@ -1,5 +1,6 @@
 <template>
-  <base-form-radio :group="group"> 
+  <base-form-radio :group="group" :value="value" :model-value="modelValue"
+    @update:model-value="$emit('update:modelValue', $event)">
     <span class="options__value">
       {{ title }} <b>{{ +price ? `${ price } ₽` : 'бесплатно' }}</b>
     </span>
@@ -11,6 +12,7 @@ import BaseFormRadio from '@/components/BaseFormRadio.vue';
 
 export default {
   components: { BaseFormRadio },
-  props: ['title', 'price', 'group'],
+  emits: ['update:modelValue'],
+  props: ['title', 'price', 'group', 'value', 'modelValue'],
 }
 </script>

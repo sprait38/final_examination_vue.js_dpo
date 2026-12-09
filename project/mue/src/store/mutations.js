@@ -28,6 +28,7 @@ export default {
   },
   syncCartProducts(state) {
     state.cartData = state.cartProductsData.map((item) => ({
+      basketItemId: item.id,
       productId: item.product.id,
       quantity: item.quantity
     }));
@@ -36,11 +37,11 @@ export default {
     state.cartProductsData = payload;
   },
   updateCartProductQuantity(state, payload) {
-    const item = state.cartData.find((cartItem) => cartItem.productId === payload.productId);
+    const item = state.cartData.find((cartItem) => cartItem.basketItemId === payload.basketItemId);
     if (item) item.quantity = payload.quantity;
   },
   deleteCartProduct(state, payload) {
-    state.cartData = state.cartData.filter((item) => item.productId !== payload.productId);
+    state.cartData = state.cartData.filter((item) => item.basketItemId !== payload.basketItemId);
   },
   resetCart(state) {
     state.cartProductsData = [];
@@ -48,6 +49,7 @@ export default {
   },
   updateOrderInfo(state, payload) {
     state.orderInfo = payload;
+    state.isLoadingFailed = false;
   },
   updateOrderError(state, payload) {
     state.orderErrorInfo = payload;

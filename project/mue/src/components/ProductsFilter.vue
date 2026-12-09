@@ -46,12 +46,12 @@
 
       <fieldset class="form__block">
         <legend class="form__legend">Материал</legend>
-        <ul class="check-list">          
+        <ul class="check-list">
           <li class="check-list__item" v-for="material in materials" :key="material.id">
             <label class="check-list__label">
               <input class="check-list__check sr-only" type="checkbox" name="material" :value="material.id" v-model="currentMaterialId">
               <span class="check-list__desc">
-                {{ material.title }} 
+                {{ material.title }}
                 <span>({{ material.productsCount }})</span>
               </span>
             </label>
@@ -66,7 +66,7 @@
             <label class="check-list__label">
               <input class="check-list__check sr-only" type="checkbox" name="collection" :value="season.id" v-model="currentSeasonId">
               <span class="check-list__desc">
-                {{ season.title }} 
+                {{ season.title }}
                 <span>({{ season.productsCount }})</span>
               </span>
             </label>
@@ -145,7 +145,9 @@ export default {
       this.currentColorId = [];
       this.currentMaterialId = [];
       this.currentSeasonId = [];
-      this.$router.replace({'query': null});
+      if (Object.keys(this.$route.query).length) {
+        this.$router.replace({ query: {} });
+      }
       this.setFilters();
     }
   },
